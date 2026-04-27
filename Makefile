@@ -5,7 +5,7 @@ BUILD_DIR ?= build
 TEST_DIR ?= $(BUILD_DIR)/tests
 MKDIR_P ?= mkdir -p
 
-CFLAGS ?= -O3 -DNDEBUG -std=c11 \
+CFLAGS ?= -O3 -DNDEBUG -std=c11 -D_POSIX_C_SOURCE=200809L \
   -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes -Wmissing-prototypes \
   -Wformat=2 -Wundef -Wpointer-arith -Wcast-qual -Wcast-align -Wwrite-strings \
   -Werror=implicit-function-declaration -Werror=incompatible-pointer-types -Werror=return-type \
