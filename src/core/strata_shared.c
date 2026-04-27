@@ -73,7 +73,7 @@ static STRATA_FORCEINLINE void unsafe_relax(const strata_shared_t* s) {
 #else
 
 /** @brief Non-unsafe build: always use normal time. */
-static STRATA_FORCEINLINE uint64_t unsafe_time_now(const strata_shared_t* s) { (void)s; return strata__time_now_ms_normal(); }
+static STRATA_UNUSED STRATA_FORCEINLINE uint64_t unsafe_time_now(const strata_shared_t* s) { (void)s; return strata__time_now_ms_normal(); }
 /** @brief Non-unsafe build: always use ::strata__cpu_relax. */
 static STRATA_FORCEINLINE void unsafe_relax(const strata_shared_t* s) { (void)s; strata__cpu_relax(); }
 

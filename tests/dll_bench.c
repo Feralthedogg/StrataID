@@ -18,6 +18,7 @@
  *                 (default: 1024). Valid range: 1..65535.
  *  - @p dll_path   Path to the shared library. If omitted, defaults to:
  *                  - Windows: "build/strata_id.dll"
+ *                  - macOS  : "build/libstrata_id.dylib"
  *                  - POSIX  : "build/libstrata_id.so"
  *
  * Benchmark method:
@@ -137,7 +138,11 @@ static double now_seconds(void) {
 }
 
 /** @brief Default shared object path used when no path is provided on POSIX. */
+#if defined(__APPLE__) && defined(__MACH__)
+#define STRATA_DEFAULT_DLL "build/libstrata_id.dylib"
+#else
 #define STRATA_DEFAULT_DLL "build/libstrata_id.so"
+#endif
 #endif
 
 /* ============================================================================

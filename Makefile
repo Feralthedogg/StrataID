@@ -4,23 +4,45 @@ AR ?= ar
 BUILD_DIR ?= build
 TEST_DIR ?= $(BUILD_DIR)/tests
 MKDIR_P ?= mkdir -p
+UNAME_S := $(shell uname -s 2>/dev/null)
+CC_VERSION := $(shell $(CC) --version 2>/dev/null)
+CC_IS_CLANG := $(findstring clang,$(CC_VERSION))
+CC_IS_GCC := $(findstring GCC,$(CC_VERSION))
 
-CFLAGS ?= -O3 -DNDEBUG -std=c11 -D_POSIX_C_SOURCE=200809L \
+BASE_CFLAGS := -O3 -DNDEBUG -std=c11 -D_POSIX_C_SOURCE=200809L \
   -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes -Wmissing-prototypes \
   -Wformat=2 -Wundef -Wpointer-arith -Wcast-qual -Wcast-align -Wwrite-strings \
   -Werror=implicit-function-declaration -Werror=incompatible-pointer-types -Werror=return-type \
   -Werror=vla \
   -Wdeprecated-declarations \
-  -fno-plt -fomit-frame-pointer -ffunction-sections -fdata-sections \
+  -fomit-frame-pointer -ffunction-sections -fdata-sections \
   -fdiagnostics-show-option \
-  -fdiagnostics-parseable-fixits \
-  -fdiagnostics-show-caret \
-  -fdiagnostics-show-line-numbers \
-  -fdiagnostics-column-unit=byte \
   -fno-diagnostics-color \
   -ffile-prefix-map=$(PWD)=.
 
-CPPFLAGS ?= -Iinclude -Isrc/include
+GCC_CFLAGS := -fno-plt \
+  -fdiagnostics-parseable-fixits \
+  -fdiagnostics-show-caret \
+  -fdiagnostics-show-line-numbers \
+  -fdiagnostics-column-unit=byte
+
+CLANG_CFLAGS := -fdiagnostics-parseable-fixits
+
+ifeq ($(CC_IS_CLANG),)
+  COMPILER_CFLAGS := $(GCC_CFLAGS)
+else
+  COMPILER_CFLAGS := $(CLANG_CFLAGS)
+endif
+
+CFLAGS ?= $(BASE_CFLAGS) $(COMPILER_CFLAGS)
+
+ifeq ($(UNAME_S),Darwin)
+  PLATFORM_CPPFLAGS := -D_DARWIN_C_SOURCE
+else
+  PLATFORM_CPPFLAGS :=
+endif
+
+CPPFLAGS ?= $(PLATFORM_CPPFLAGS) -Iinclude -Isrc/include
 LDFLAGS ?=
 LIBS ?=
 
@@ -34,10 +56,16 @@ ifeq ($(OS),Windows_NT)
   SHARED_LDFLAGS = -shared -Wl,--export-all-symbols -Wl,--out-implib,$(IMPLIB)
   DLL_BENCH_LIBS =
 else
-  SHARED_LIB = $(BUILD_DIR)/libstrata_id.so
   SHARED_CFLAGS = -fPIC
-  SHARED_LDFLAGS = -shared
-  DLL_BENCH_LIBS = -ldl
+  ifeq ($(UNAME_S),Darwin)
+    SHARED_LIB = $(BUILD_DIR)/libstrata_id.dylib
+    SHARED_LDFLAGS = -dynamiclib -Wl,-install_name,@rpath/libstrata_id.dylib
+    DLL_BENCH_LIBS =
+  else
+    SHARED_LIB = $(BUILD_DIR)/libstrata_id.so
+    SHARED_LDFLAGS = -shared
+    DLL_BENCH_LIBS = -ldl
+  endif
 endif
 
 STATIC_LIB = $(BUILD_DIR)/libstrata_id.a
@@ -96,7 +124,7 @@ $(TEST_DLL_BENCH): tests/dll_bench.c $(SHARED_LIB) | $(TEST_DIR)
 
 clean:
 	rm -f $(OBJ) $(STATIC_LIB) $(SHARED_LIB) $(IMPLIB) $(TESTS) \
-	  libstrata_id.a libstrata_id.dll.a libstrata_id.so strata_id.dll \
+	  libstrata_id.a libstrata_id.dll.a libstrata_id.so libstrata_id.dylib strata_id.dll \
 	  bench bench.exe verify verify.exe dll_bench dll_bench.exe
 
 .PHONY: all clean shared test bench verify dll_bench
